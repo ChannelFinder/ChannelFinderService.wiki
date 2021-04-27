@@ -60,6 +60,7 @@ This uses the internal LDAP with **default credentials** in `/etc/channelfinder/
 Editing is highly recommended.
 
 ```sh
+# service will run as this user
 sudo adduser --system channelfinder
 
 sudo install -d /usr/local/share/channelfinder
@@ -73,7 +74,7 @@ sudo cp src/main/resources/cf.ldif /etc/channelfinder/
 sudo keytool -keystore /etc/channelfinder/cf.keystore -storepass mysecretpassword -genkeypair -alias unused -dname "CN=unused"
 sudo keytool -keystore /etc/channelfinder/cf.keystore -storepass mysecretpassword -delete -alias unused
 
-# copy default application.properties and change paths to reference files under /etc/channelfinder/
+# copy default application.properties while changing paths to reference files under /etc/channelfinder/
 sed \
  -e 's|^\(spring.ldap.embedded.ldif=\).*|\1file:/etc/channelfinder/cf.ldif|' \
  -e 's|^\(server.ssl.key-store=\).*|\1file:/etc/channelfinder/cf.keystore|' \
