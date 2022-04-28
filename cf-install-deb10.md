@@ -1,3 +1,5 @@
+**These ~2021 instructions are out of date as of 2022**
+
 # Installing natively on a Debian 10 host
 
 ## Pre-requisite packages
