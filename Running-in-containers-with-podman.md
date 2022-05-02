@@ -284,8 +284,10 @@ Description=pod %I
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/podman start %i
+ExecStart=/usr/bin/podman start -a %i
 ExecStop=/usr/bin/podman stop -t 60 %i
+Restart=always
+RestartSec=10
 EOF
 ```
 ```
@@ -297,3 +299,32 @@ Requires=network.target
 After=network.target
 EOF
 ```
+```
+mkdir /etc/systemd/system/podman@channelfinder.service.d
+cat <<EOF > /etc/systemd/system/podman@channelfinder.service.d/override.conf
+[Unit]
+Description=ChannelFinder directory service
+Documentation=https://github.com/ChannelFinder/ChannelFinderService
+Requires=network.target podman@elastic.service
+After=network.target podman@elastic.service
+EOF
+```
+```
+mkdir /etc/systemd/system/podman@recceiver.service.d
+cat <<EOF > /etc/systemd/system/podman@recceiver.service.d/override.conf
+[Unit]
+Description=ChannelFinder directory service
+Documentation=https://github.com/ChannelFinder/recsync
+Requires=network.target podman@channelfinder.service
+After=network.target podman@channelfinder.service
+EOF
+```
+
+```
+systemctl daemon-reload
+systemctl start podman@recceiver.service
+systemctl enable podman@recceiver.service
+```
+
+And finally a test reboot is recommended, then
+repeat the verification steps above.
