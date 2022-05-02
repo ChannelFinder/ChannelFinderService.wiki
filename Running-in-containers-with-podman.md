@@ -145,7 +145,7 @@ Now write the Containerfile (aka. Dockerfile)
 ```
 cat <<EOF > Containerfile
 FROM docker.io/library/eclipse-temurin:11-jre
-MAINTAINER mdavidsaver
+MAINTAINER $USER
 
 ARG VERSION=4.0.0
 ENV VERSION=\${VERSION}
@@ -200,7 +200,7 @@ cd ~/recsync
 ```
 cat <<EOF > Containerfile
 FROM docker.io/library/python:3.9
-MAINTAINER mdavidsaver
+MAINTAINER $USER
 
 RUN pip install --no-cache-dir \
  Twisted~=20.3 \
@@ -246,6 +246,9 @@ username=admin
 password=1234
 EOF
 ```
+
+NOTE: this rather **insecure default credential** is defined in the `cf.ldif` file mentioned above.
+Sites are encouraged to use a real LDAP server, or at least change this credential.  (cf. `man slappasswd`)
 
 Build an image, then create and run a container based on this image.
 
