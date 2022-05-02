@@ -386,3 +386,9 @@ udp        0      0 0.0.0.0:58973           0.0.0.0:*                           
 udp6       0      0 :::45458                :::*                                774/java            
 udp6       0      0 :::5076                 :::*                                774/java
 ```
+
+Make extra noise with:
+
+```
+podman --log-level=debug ...
+```
