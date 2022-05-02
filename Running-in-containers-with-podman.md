@@ -223,7 +223,7 @@ set -e
 
 rm -f /tmp/recciver.pid
 
-twistd -n --reactor=poll --pidfile=/tmp/recciver.pid recceiver -f /etc/recceiver.conf
+exec twistd -n --reactor=poll --pidfile=/tmp/recciver.pid recceiver -f /etc/recceiver.conf
 EOF
 chmod +x entry-point.sh
 ```
@@ -247,15 +247,10 @@ password=1234
 EOF
 ```
 
-Build an image
+Build an image, then create and run a container based on this image.
 
 ```
 podman build -t recceiver:latest .
-```
-
-Create and run a container based on this image
-
-```
 podman create --name recceiver --pod cf \
  localhost/recceiver:latest
 podman start recceiver
@@ -305,6 +300,9 @@ Description=ChannelFinder directory service
 Documentation=https://github.com/ChannelFinder/ChannelFinderService
 Requires=network.target podman@elastic.service
 After=network.target podman@elastic.service
+
+[Service]
+SuccessExitStatus=143
 EOF
 ```
 ```
