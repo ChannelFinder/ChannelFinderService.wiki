@@ -55,7 +55,7 @@ cf. Documentation for the [`"bridge"`](https://www.cni.dev/plugins/current/main/
 
 NOTE: this configuration does not include any firewall.
 
-TODO: the MAC address setting is [parsed](https://github.com/containernetworking/plugins/blob/6264f7bff9495bf4d71e017844ff467346bf1840/plugins/main/bridge/bridge.go#L64-L66), but seems to be ignored by `containernetworking-plugins == 0.9.0-1+b6`.  So DHCP can't give a stable IP address.
+TODO: the MAC address setting may be **omitted** as it is [parsed](https://github.com/containernetworking/plugins/blob/6264f7bff9495bf4d71e017844ff467346bf1840/plugins/main/bridge/bridge.go#L64-L66), but seems to be ignored by `containernetworking-plugins == 0.9.0-1+b6`.  So DHCP can't give a stable IP address.
 
 ## Pod
 
