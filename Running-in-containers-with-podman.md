@@ -267,10 +267,33 @@ Verification
 
 Download and run the [`test-client.py`](https://github.com/ChannelFinder/recsync/blob/master/test-client.py) script,
 and/or wireshark/tshark (`tshark -i any port 5049`) on each host where IOCs will run.
-An announcement broadcast from `10.0.2.100:5049` should be seen every 15 second.
+An announcement broadcast should be seen every 15 second.
 
 ```
 $ python3 test-client.py 
 ...
 >> (b'RC\x00\x00\xff\xff\xff\xff\x8a-\x00\x006\xcb\x03\x8b', ('10.0.2.100', 59730))
+```
+
+## Automatic start with systemd
+
+```
+cat <<EOF > /etc/systemd/system/podman@.service
+[Unit]
+Description=pod %I
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/podman start %i
+ExecStop=/usr/bin/podman stop -t 60 %i
+EOF
+```
+```
+mkdir /etc/systemd/system/podman@elastic.service.d
+cat <<EOF > /etc/systemd/system/podman@elastic.service.d/override.conf
+[Unit]
+Description=ElasticSearch daemon
+Requires=network.target
+After=network.target
+EOF
 ```
