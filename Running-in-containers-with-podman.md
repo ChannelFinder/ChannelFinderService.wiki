@@ -330,3 +330,59 @@ systemctl enable podman@recceiver.service
 
 And finally a test reboot is recommended, then
 repeat the verification steps above.
+
+## Notes and tips
+
+To troubleshoot network namespace configuration using hosts tools (eg. `netstat`), first find the host PID for the container'd process.
+
+```
+# lsns | grep ' net '
+4026531992 net       139     1 root             /sbin/init
+4026532231 net         8   742 root             /pause
+```
+
+Here `742` is the host PID of the `cf` pod.  Some useful commands include:
+
+```
+nsenter -t 742 -n ip link
+nsenter -t 742 -n ip addr
+nsenter -t 742 -n ip route
+nsenter -t 742 -n netstat -tulpn
+```
+
+will print something like:
+
+```
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+3: eth0@if4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+    link/ether 76:13:48:39:0d:e9 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+3: eth0@if4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default 
+    link/ether 76:13:48:39:0d:e9 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    inet 10.0.2.100/24 brd 10.0.2.255 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fec0::7413:48ff:fe39:de9/64 scope site dynamic mngtmpaddr 
+       valid_lft 85992sec preferred_lft 13992sec
+    inet6 fe80::7413:48ff:fe39:de9/64 scope link 
+       valid_lft forever preferred_lft forever
+default via 10.0.2.1 dev eth0 
+10.0.2.0/24 dev eth0 proto kernel scope link src 10.0.2.100 
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:39941           0.0.0.0:*               LISTEN      1352/python         
+tcp6       0      0 :::8443                 :::*                    LISTEN      774/java            
+tcp6       0      0 :::8389                 :::*                    LISTEN      774/java            
+tcp6       0      0 :::9200                 :::*                    LISTEN      765/java            
+tcp6       0      0 :::8080                 :::*                    LISTEN      774/java            
+tcp6       0      0 :::5075                 :::*                    LISTEN      774/java            
+tcp6       0      0 :::9300                 :::*                    LISTEN      765/java            
+udp        0      0 0.0.0.0:58973           0.0.0.0:*                           1352/python         
+udp6       0      0 :::45458                :::*                                774/java            
+udp6       0      0 :::5076                 :::*                                774/java
+```
