@@ -156,21 +156,16 @@ EXPOSE 8080 8443
 
 USER nobody:nogroup
 
-CMD java \
+ENTRYPOINT exec java \
  -jar /usr/local/share/ChannelFinder-\${VERSION}.jar \
  --spring.config.location=classpath:,file:///usr/local/share/application.properties
 EOF
 ```
 
-Build an image
+Build an image, then create and run a container based on this image:
 
 ```
-podman build --build-arg VERSION=4.0.0 -t cf:4.0.0 .
-```
-
-Create and run a container based on this image
-
-```
+podman build --build-arg VERSION=4.0.0 -t channelfinder:4.0.0 .
 podman create --name channelfinder \
  --pod cf \
  localhost/channelfinder:4.0.0
@@ -218,7 +213,7 @@ COPY recceiver.conf channelfinderapi.conf entry-point.sh /etc/
 
 USER nobody:nogroup
 
-CMD sh /etc/entry-point.sh
+ENTRYPOINT exec /etc/entry-point.sh
 EOF
 ```
 ```
@@ -230,6 +225,7 @@ rm -f /tmp/recciver.pid
 
 twistd -n --reactor=poll --pidfile=/tmp/recciver.pid recceiver -f /etc/recceiver.conf
 EOF
+chmod +x entry-point.sh
 ```
 ```
 cat <<EOF > recceiver.conf
