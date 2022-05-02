@@ -6,6 +6,8 @@ The recipe is tested with ChannelFinderService 4.0.0 with podman 3.0.1 hosted on
 
 ```
 apt-get install podman
+# for the 'jar' utility
+apt-get install default-jdk-headless
 ```
 
 ## Networking
