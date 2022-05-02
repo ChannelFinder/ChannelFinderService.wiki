@@ -133,7 +133,7 @@ Now edit `application.properties` and if necessary `cf.ldif`.
 eg. for standalone demo, ensure that the following are set.
 
 ```
-security.require-ssl=true
+security.require-ssl=false
 ldap.enabled = false
 embedded_ldap.enabled = true
 demo_auth.enabled = false
