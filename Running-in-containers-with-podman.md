@@ -14,7 +14,7 @@ While the main ChannelFinderServices uses HTTP/TCP,
 the recsync service uses UDP broadcast/unicast for to announce its existence to EPICS IOCs.
 
 One way to achieve this is to attach the containers to a Linux software bridge interface (`br0`).
-This requires "root" containers, and will appear as a second distinct (static) IP address.
+This uses **root** containers, and will appear as a second distinct (static) IP address.
 
 ```
 cat <<EOF > /etc/cni/net.d/epics.conflist
@@ -93,10 +93,25 @@ podman start elastic
 Verification:
 
 ```
-wget -O - http://10.0.2.100/
+$ wget -qO - http://10.0.2.100:9200/
+{
+  "name" : "j-rHCfq",
+  "cluster_name" : "docker-cluster",
+  "cluster_uuid" : "rJ6VIJftQGqmWd-5W0mAtw",
+  "version" : {
+    "number" : "6.4.3",
+    "build_flavor" : "default",
+    "build_type" : "tar",
+    "build_hash" : "fe40335",
+    "build_date" : "2018-10-30T23:17:19.084789Z",
+    "build_snapshot" : false,
+    "lucene_version" : "7.4.0",
+    "minimum_wire_compatibility_version" : "5.6.0",
+    "minimum_index_compatibility_version" : "5.0.0"
+  },
+  "tagline" : "You Know, for Search"
+}
 ```
-
-Should print information including the elasticsearch daemon version.
 
 ## ChannelFinderService
 
@@ -107,10 +122,12 @@ For the main channelfinder service, we first construct a container image.
 mkdir ChannelFinderService
 cd ChannelFinderService
 wget https://github.com/ChannelFinder/ChannelFinderService/releases/download/service-cf-4.0.0/ChannelFinder-4.0.0.jar
-jar xf ChannelFinder-4.0.0.jar application.properties cf.ldif
+jar xf ChannelFinder-4.0.0.jar BOOT-INF/classes/application.properties BOOT-INF/classes/cf.ldif
+mv BOOT-INF/classes/application.properties .
+mv BOOT-INF/classes/cf.ldif .
 ```
 
-Now edit `application.properties` and if necessary `cf.ldif` as necessary.
+Now edit `application.properties` and if necessary `cf.ldif`.
 eg. for standalone demo, ensure that the following are set.
 
 ```
@@ -143,8 +160,81 @@ CMD java -Xmx128m \
 EOF
 ```
 
-And build an image
+Build an image
 
 ```
 podman build --build-arg VERSION=4.0.0 -t cf:4.0.0 .
+```
+
+Create and run a container based on this image
+
+```
+podman create --name channelfinder \
+ --net epics \
+ localhost/channelfinder:4.0.0
+podman start channelfinder
+```
+
+Verification
+
+```
+$ wget -qO - http://10.0.2.100:8080/ChannelFinder
+{
+  "name" : "ChannelFinder Service",
+  "version" : "4.0.0x",
+  "elastic" : {
+    "status" : "Connected",
+    "clusterName" : "docker-cluster",
+    "clusterUuid" : "rJ6VIJftQGqmWd-5W0mAtw",
+    "version" : "6.4.3"
+  }
+}
+```
+
+## recsync/recceiver
+
+The final piece to this puzzle is the recceiver daemon.
+
+```
+mkdir ~/recsync
+cd ~/recsync
+```
+
+```
+cat <<EOF > Containerfile
+FROM docker.io/library/python:3.9
+MAINTAINER mdavidsaver
+
+RUN pip install --no-cache-dir \
+ Twisted~=20.3 \
+ git+https://github.com/ChannelFinder/pyCFClient.git \
+ git+https://github.com/ChannelFinder/recsync#subdirectory=server
+
+RUN python -c 'from twisted.plugin import IPlugin, getPlugins; list(getPlugins(IPlugin))'
+
+COPY recceiver.conf channelfinderapi.conf /etc/
+
+USER nobody:nogroup
+
+CMD twistd -n --reactor=poll --pidfile=/tmp/recciver.pid recceiver -f /etc/recceiver.conf
+EOF
+```
+```
+cat <<EOF > recceiver.conf
+[recceiver]
+
+loglevel = DEBUG
+
+addrlist = 10.0.2.255:5049
+
+procs = cf
+EOF
+```
+```
+cat <<EOF > channelfinderapi.conf
+[DEFAULT]
+BaseURL=http://localhost:8080/ChannelFinder
+username=admin
+password=1234
+EOF
 ```
