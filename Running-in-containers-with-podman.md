@@ -154,7 +154,7 @@ EXPOSE 8080 8443
 
 USER nobody:nogroup
 
-CMD java -Xmx128m \
+CMD java \
  -jar /usr/local/share/ChannelFinder-\${VERSION}.jar \
  --spring.config.location=classpath:,file:///usr/local/share/application.properties
 EOF
@@ -238,3 +238,25 @@ username=admin
 password=1234
 EOF
 ```
+
+Build an image
+
+```
+podman build . -t recceiver:latest .
+```
+
+Create and run a container based on this image
+
+```
+podman create --name recceiver \
+ --net epics \
+ localhost/recceiver:latest
+podman start recceiver
+```
+
+Verification
+
+Either download and run the [`test-client.py`](https://github.com/ChannelFinder/recsync/blob/master/test-client.py) script,
+and/or wireshark/tshark (`tshark -i hostif port 5049`) on each host where IOCs will run.
+An announcement broadcast from `10.0.2.100:5049` should be seen every 15 second.
+
