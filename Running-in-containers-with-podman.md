@@ -121,8 +121,8 @@ For the main channelfinder service, we first construct a container image.
 
 
 ```
-mkdir ChannelFinderService
-cd ChannelFinderService
+mkdir ~/ChannelFinderService
+cd ~/ChannelFinderService
 wget https://github.com/ChannelFinder/ChannelFinderService/releases/download/service-cf-4.0.0/ChannelFinder-4.0.0.jar
 jar xf ChannelFinder-4.0.0.jar BOOT-INF/classes/application.properties BOOT-INF/classes/cf.ldif
 mv BOOT-INF/classes/application.properties .
