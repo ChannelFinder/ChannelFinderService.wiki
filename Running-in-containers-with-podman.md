@@ -83,7 +83,7 @@ for full details on configuring/optimizing a host.
 
 ```
 podman create --name elastic \
- --net epics \
+ --pod cf \
  --volume /var/lib/elastic:/usr/share/elasticsearch/data \
  --env "discovery.type=single-node" \
  docker.elastic.co/elasticsearch/elasticsearch:6.4.3
@@ -170,7 +170,7 @@ Create and run a container based on this image
 
 ```
 podman create --name channelfinder \
- --net epics \
+ --pod cf \
  localhost/channelfinder:4.0.0
 podman start channelfinder
 ```
@@ -212,11 +212,21 @@ RUN pip install --no-cache-dir \
 
 RUN python -c 'from twisted.plugin import IPlugin, getPlugins; list(getPlugins(IPlugin))'
 
-COPY recceiver.conf channelfinderapi.conf /etc/
+COPY recceiver.conf channelfinderapi.conf entry-point.sh /etc/
 
 USER nobody:nogroup
 
-CMD twistd -n --reactor=poll --pidfile=/tmp/recciver.pid recceiver -f /etc/recceiver.conf
+CMD sh /etc/entry-point.sh
+EOF
+```
+```
+cat <<EOF > entry-point.sh
+#!/bin/sh
+set -e
+
+rm -f /tmp/recciver.pid
+
+twistd -n --reactor=poll --pidfile=/tmp/recciver.pid recceiver -f /etc/recceiver.conf
 EOF
 ```
 ```
@@ -242,21 +252,25 @@ EOF
 Build an image
 
 ```
-podman build . -t recceiver:latest .
+podman build -t recceiver:latest .
 ```
 
 Create and run a container based on this image
 
 ```
-podman create --name recceiver \
- --net epics \
+podman create --name recceiver --pod cf \
  localhost/recceiver:latest
 podman start recceiver
 ```
 
 Verification
 
-Either download and run the [`test-client.py`](https://github.com/ChannelFinder/recsync/blob/master/test-client.py) script,
-and/or wireshark/tshark (`tshark -i hostif port 5049`) on each host where IOCs will run.
+Download and run the [`test-client.py`](https://github.com/ChannelFinder/recsync/blob/master/test-client.py) script,
+and/or wireshark/tshark (`tshark -i any port 5049`) on each host where IOCs will run.
 An announcement broadcast from `10.0.2.100:5049` should be seen every 15 second.
 
+```
+$ python3 test-client.py 
+...
+>> (b'RC\x00\x00\xff\xff\xff\xff\x8a-\x00\x006\xcb\x03\x8b', ('10.0.2.100', 59730))
+```
