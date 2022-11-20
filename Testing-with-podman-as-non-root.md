@@ -123,6 +123,8 @@ podman create --name channelfinder --pod cf \
 
 This uses the default [`application.properties`](https://github.com/ChannelFinder/ChannelFinderService/blob/master/src/main/resources/application.properties) file with `demo_auth.enabled = true`.
 
+Append `--spring.config.location=file:/io/application.properties` to read a customized `application.properties` from the current directory.
+
 ### Recsync
 
 Place two configuration files in the current directory, where the can be edited.
