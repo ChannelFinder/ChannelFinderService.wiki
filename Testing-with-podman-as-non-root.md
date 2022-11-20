@@ -164,7 +164,9 @@ podman start recceiver
 
 ## Testing
 
-```
+Check to see that the CF server is accessible.  (redundant to healthcheck above)
+
+```sh
 curl http://localhost:8080/ChannelFinder
 ```
 
@@ -179,4 +181,18 @@ curl http://localhost:8080/ChannelFinder
     "version" : "co.elastic.clients.elasticsearch._types.ElasticsearchVersionInfo@3487af93"
   }
 }
+```
+
+See that recceiver has created the `cfstore` properties.
+
+```sh
+curl http://localhost:8080/ChannelFinder/resources/properties
+```
+
+```json
+[{"name":"hostName","owner":"cfstore","value":null,"channels":[]},
+ {"name":"iocName","owner":"cfstore","value":null,"channels":[]},
+ {"name":"iocid","owner":"cfstore","value":null,"channels":[]},
+ {"name":"pvStatus","owner":"cfstore","value":null,"channels":[]},
+ {"name":"time","owner":"cfstore","value":null,"channels":[]}]
 ```
