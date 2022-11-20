@@ -42,11 +42,13 @@ RUN python -c 'from twisted.plugin import IPlugin, getPlugins; list(getPlugins(I
 
 USER nobody:nogroup
 
-ENTRYPOINT exec /usr/local/bin/twistd -n --reactor=poll --pidfile=/dev/null recceiver -f /etc/recceiver.conf
+ENTRYPOINT exec /usr/local/bin/twistd -n --reactor=poll --pidfile=/tmp/twistd.pid recceiver -f recceiver.conf
 EOF
 ```
 
-## Building CF
+## Building
+
+Build `ChannelFinder*.jar` from current source.
 
 ```sh
 podman run --rm \
@@ -54,6 +56,12 @@ podman run --rm \
  docker.io/library/maven:3-eclipse-temurin-11 \
  /io/build-in-container.sh
 ls ChannelFinder*.jar
+```
+
+Create an image with the latest recsync server.
+
+```sh
+podman build -f Containerfile.recsync  -t recsync:latest
 ```
 
 If successful, a file with a name like `ChannelFinder-4.7.1-SNAPSHOT.jar` will be listed.
@@ -111,11 +119,39 @@ podman create --name channelfinder --pod cf \
 
 This uses the default [`application.properties`](https://github.com/ChannelFinder/ChannelFinderService/blob/master/src/main/resources/application.properties) file with `demo_auth.enabled = true`.
 
+### Recsync
+
+Create a container for the recsync server (recceiver).
+This container uses `--net host` to allow UDP announcement broadcasts
+to reach any local IOCs.
+
+```
+cat <<EOF > recceiver.conf
+[recceiver]
+loglevel = DEBUG
+procs = cf
+EOF
+```
+
+```
+cat <<EOF > channelfinderapi.conf 
+[DEFAULT]
+BaseURL=http://localhost:8080/ChannelFinder
+username=admin
+password=adminPass
+EOF
+```
+
+podman create --name recceiver --net host \
+ -v $PWD:/io -w /io \
+ localhost/recsync:latest
+
 ## Startup
 
 ```sh
 podman start elasticsearch
 podman start channelfinder
+podman start recceiver
 ```
 
 ## Testing
