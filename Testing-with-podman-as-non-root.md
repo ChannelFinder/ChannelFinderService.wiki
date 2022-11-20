@@ -162,6 +162,15 @@ until podman healthcheck run channelfinder; do sleep 1; done
 podman start recceiver
 ```
 
+## Shutdown
+
+```sh
+podman stop recceiver
+podman stop channelfinder
+podman stop -t 100 elasticsearch
+podman pod stop cf
+```
+
 ## Testing
 
 Check to see that the CF server is accessible.  (redundant to healthcheck above)
@@ -195,4 +204,22 @@ curl http://localhost:8080/ChannelFinder/resources/properties
  {"name":"iocid","owner":"cfstore","value":null,"channels":[]},
  {"name":"pvStatus","owner":"cfstore","value":null,"channels":[]},
  {"name":"time","owner":"cfstore","value":null,"channels":[]}]
+```
+
+## Cleanup
+
+Complete removal of containers and locally created images.
+
+```sh
+podman rm recceiver
+podman rm channelfinder
+podman rm elasticsearch
+podman rmi localhost/recsync
+podman pod rm cf
+```
+
+Remove elasticsearch database fiels.
+
+```sh
+podman unshare rm -rf $PWD/esdata
 ```
