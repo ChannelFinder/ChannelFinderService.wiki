@@ -123,9 +123,7 @@ This uses the default [`application.properties`](https://github.com/ChannelFinde
 
 ### Recsync
 
-Create a container for the recsync server (recceiver).
-This container uses `--net host` to allow UDP announcement broadcasts
-to reach any local IOCs.
+Place two configuration files in the current directory, where the can be edited.
 
 ```
 cat <<EOF > recceiver.conf
@@ -144,9 +142,15 @@ password=adminPass
 EOF
 ```
 
+Create a container for the recsync server (recceiver).
+This container uses `--net host` to allow UDP announcement broadcasts
+to reach any local IOCs.
+
+```sh
 podman create --name recceiver --net host \
  -v $PWD:/io -w /io \
  localhost/recsync:latest
+```
 
 ## Startup
 
