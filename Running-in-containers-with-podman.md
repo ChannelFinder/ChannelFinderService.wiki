@@ -1,3 +1,8 @@
+# Note
+
+See [more recent](Testing-with-podman-as-non-root) instructions.
+
+
 # Running in containers with podman
 
 This page describes one recipe for running the channelfinder services as containers using [podman](https://github.com/containers/podman),
