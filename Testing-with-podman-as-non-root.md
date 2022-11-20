@@ -12,7 +12,9 @@ Tested with podman 3.0.1 and ChannelFinderService circa November 2022.
 sudo apt-get install podman rootlesskit
 ```
 
-## Build script
+## Build scripts
+
+Several script files will be referenced below.
 
 ```
 cat <<EOF > build-in-container.sh
@@ -24,6 +26,24 @@ git clone --depth 1 https://github.com/ChannelFinder/ChannelFinderService /tmp/c
 cp /tmp/cf/target/ChannelFinder*.jar .
 EOF
 chmod +x build-in-container.sh
+```
+
+```
+cat <<EOF > Containerfile.recsync 
+FROM docker.io/library/python:3.9
+MAINTAINER \$USER
+
+RUN pip install --no-cache-dir \
+ Twisted~=20.3 \
+ git+https://github.com/ChannelFinder/pyCFClient.git \
+ git+https://github.com/ChannelFinder/recsync#subdirectory=server
+
+RUN python -c 'from twisted.plugin import IPlugin, getPlugins; list(getPlugins(IPlugin))'
+
+USER nobody:nogroup
+
+ENTRYPOINT exec /usr/local/bin/twistd -n --reactor=poll --pidfile=/dev/null recceiver -f /etc/recceiver.conf
+EOF
 ```
 
 ## Building CF
