@@ -118,7 +118,7 @@ podman create --name channelfinder --pod cf \
  --health-cmd "curl http://localhost:8080/ChannelFinder" \
  --health-start-period 10s \
  docker.io/library/eclipse-temurin:11-jre \
- java -jar ChannelFinder*.jar
+ java -Xms1g -Xmx1 -jar ChannelFinder*.jar
 ```
 
 This uses the default [`application.properties`](https://github.com/ChannelFinder/ChannelFinderService/blob/master/src/main/resources/application.properties) file with `demo_auth.enabled = true`.
