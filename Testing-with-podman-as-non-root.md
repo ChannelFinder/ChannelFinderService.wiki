@@ -104,6 +104,7 @@ podman create --name elasticsearch --pod cf \
  -e "bootstrap.memory_lock=true" \
  -v $PWD/esdata:/usr/share/elasticsearch/data \
  --health-cmd "curl http://localhost:9200/" \
+ --health-start-period 10s \
  docker.elastic.co/elasticsearch/elasticsearch:8.2.3
 ```
 
@@ -115,6 +116,7 @@ See the [elasticsearch documentation](https://www.elastic.co/guide/en/elasticsea
 podman create --name channelfinder --pod cf \
  -v $PWD:/io:ro -w /io \
  --health-cmd "curl http://localhost:8080/ChannelFinder" \
+ --health-start-period 10s \
  docker.io/library/eclipse-temurin:11-jre \
  java -jar ChannelFinder*.jar
 ```
