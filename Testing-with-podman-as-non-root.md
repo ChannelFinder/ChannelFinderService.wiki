@@ -1,0 +1,116 @@
+# Testing CF with podman as a non-root user
+
+This page describes using podman only to test development builds of channelfinder.
+
+See also the [`docker-compose.yml`](https://github.com/ChannelFinder/ChannelFinderService/blob/master/docker-compose.yml) file.
+
+Tested with podman 3.0.1 and ChannelFinderService circa November 2022.
+
+## Privileged Setup
+
+```sh
+sudo apt-get install podman rootlesskit
+```
+
+## Build script
+
+```
+cat <<EOF > build-in-container.sh
+#!/bin/sh
+set -e -x
+mvn --version
+git clone --depth 1 https://github.com/ChannelFinder/ChannelFinderService /tmp/cf
+(cd /tmp/cf && mvn install && ls target)
+cp /tmp/cf/target/ChannelFinder*.jar .
+EOF
+chmod +x build-in-container.sh
+```
+
+## Building CF
+
+```sh
+podman run --rm \
+ -v $PWD:/io \
+ docker.io/library/maven:3-eclipse-temurin-11 \
+ /io/build-in-container.sh
+ls ChannelFinder*.jar
+```
+
+If successful, a file with a name like `ChannelFinder-4.7.1-SNAPSHOT.jar` will be listed.
+
+## Runtime Container Setup
+
+### Networking
+
+Create an isolated "pod" which will contain both the channelfinder and elasticsearch daemons,
+but only allow access to the channelfinder daemon.
+
+```sh
+podman pod create --name cf --network slirp4netns -p 8080:8080 -p 8443:8443
+```
+
+Alternately, use `--net host` to allow access to all ports of both daemons.
+
+```sh
+podman pod create --name cf --network host
+```
+
+### ElasticSearch
+
+Create the directory which will hold the elasticsearch database files.
+
+```sh
+podman unshare install -d -o 1000 -g 1000 $PWD/esdata
+```
+
+Note that this directory could later be removed with `podman unshare rm -rf $PWD/esdata`.
+
+Now create a container for the elasticsearch daemon.
+
+```sh
+podman create --name elasticsearch --pod cf \
+ -e ES_JAVA_OPTS="-Xms1g -Xmx1g" \
+ -e "discovery.type=single-node" \
+ -e "xpack.security.enabled=false" \
+ -e "network.host=127.0.0.1" \
+ -e "bootstrap.memory_lock=true" \
+ -v $PWD/esdata:/usr/share/elasticsearch/data \
+ docker.elastic.co/elasticsearch/elasticsearch:8.2.3
+```
+
+See the [elasticsearch documentation](https://www.elastic.co/guide/en/elasticsearch/reference/8.2/docker.html) for details.
+
+### ChannelFinder
+
+```sh
+podman create --name channelfinder --pod cf \
+ -v $PWD:/io:ro -w /io \
+ docker.io/library/eclipse-temurin:11-jre \
+ java -jar ChannelFinder*.jar
+```
+
+## Startup
+
+```sh
+podman start elasticsearch
+podman start channelfinder
+```
+
+## Testing
+
+```
+curl http://localhost:8080/ChannelFinder
+```
+
+```
+{
+  "name" : "ChannelFinder Service",
+  "version" : "4.7.0",
+  "elastic" : {
+    "status" : "Connected",
+    "clusterName" : "docker-cluster",
+    "clusterUuid" : "9vRVCVnlTKmA7Kgih-gVPg",
+    "version" : "co.elastic.clients.elasticsearch._types.ElasticsearchVersionInfo@3487af93"
+  }
+}
+```
