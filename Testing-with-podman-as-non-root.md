@@ -89,6 +89,8 @@ podman create --name channelfinder --pod cf \
  java -jar ChannelFinder*.jar
 ```
 
+This uses the default [`application.properties`](https://github.com/ChannelFinder/ChannelFinderService/blob/master/src/main/resources/application.properties) file with `demo_auth.enabled = true`.
+
 ## Startup
 
 ```sh
